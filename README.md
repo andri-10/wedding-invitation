@@ -4,19 +4,26 @@ Static site for GitHub Pages. No build step, no backend, no dependencies.
 
 - `index.html`: the animated invitation (envelope, countdown, program, venue). It opens only with a valid personal link.
 - `admin.html`: type the recipients' names, press **Generate**, send the link by WhatsApp or anywhere else.
-- `config.js`: the public key and the list of revoked links.
+- `config.js`: the public key and the list of revoked long links.
+- `guests.json`: the short-link guest list (encrypted entries), written by the admin page.
+- `assets/`: rose corners cut from the printed card, and the link-preview image.
 - `js/invite-crypto.js`: signing and verification (WebCrypto, ECDSA P-256).
 - `test/`: `npm test` (Node 20+).
 
-## How the protected links work
+## How the links work
 
-A link looks like `https://<you>.github.io/<repo>/#<payload>.<signature>`.
+**Short links (default):** `https://<you>.github.io/<repo>/#aB3dE5fG7h`
 
-- The payload holds the recipients' name, the greeting and a random id. It is signed with a **private key** that never leaves your browser (stored encrypted with your passphrase).
-- `index.html` contains only the **public key** and verifies the signature in the visitor's browser. A link that was edited, made by someone else or revoked shows a "not valid" screen and never reveals the invitation.
-- The data sits after `#`, so it is not sent to the server or recorded in GitHub's logs, and WhatsApp's link preview stays generic.
+- The 10-character code is random (about 59 bits), so it can't be guessed.
+- `guests.json` stores, per guest, `lookup(code) -> AES-GCM(name)` with the key derived from the code. The public repo shows neither names nor codes. Only someone holding a link can open its entry.
+- `admin.html` writes `guests.json` through the GitHub API with a fine-grained token (Contents: read and write on this repo only). The token is stored in the browser, encrypted with the signing key. A new link goes live when GitHub Pages redeploys, usually within a minute; the admin page checks and shows **Live**.
+- **Remove** in the admin history deletes the entry, which switches that link off.
 
-What this protects: nobody can forge or alter a link, and you can switch off any single link. What it can't do: a static site can't hide its own source, so someone who reads the page source can still find the venue and times. A guest can also forward their link. If you need either blocked, add a small backend (for example a Cloudflare Worker) later.
+**Long signed links (fallback, and links sent before short links existed):** `#<payload>.<signature>`
+
+- The payload (name, greeting, random id) is signed with an ECDSA private key that never leaves the admin's browser. `index.html` has only the public key (`config.js`) and verifies the signature. Revoke one by adding its id to `revoked` in `config.js`.
+
+Limits: a static site can't hide its own source, so the venue and times are readable by anyone. A guest can forward their link.
 
 ## Setup
 
@@ -24,13 +31,14 @@ What this protects: nobody can forge or alter a link, and you can switch off any
 2. Open `https://<you>.github.io/<repo>/admin.html`, choose a passphrase and press **Create key**.
 3. Copy the `publicKey: {...},` line the page shows into `config.js`, then commit and push.
 4. Reload `admin.html`. The key status should read "ready".
-5. Enter the recipients (for example `Pranvera & Indrit Zenelaj`), choose the greeting and press **Generate link**. Use **WhatsApp**, **Share** or **Copy link**.
+5. In **Settings → GitHub publishing**, paste a fine-grained GitHub token (Contents: read and write, this repo only) and press **Save and test**.
+6. Enter the recipients (for example `Pranvera & Indrit Zenelaj`), choose the greeting and press **Generate link**. Use **WhatsApp**, **Share** or **Copy link**.
 
 Also do this once: open **Settings → Encrypted key backup** and keep the backup somewhere safe. If you lose both the browser data and the backup, you can create a new key, but every old link stops working.
 
 ## Revoking a link
 
-Each generated link has an id (shown in the history list). Add it to `revoked` in `config.js` and push.
+Short link: press **Remove** next to it in the admin history. Long link: add its id to `revoked` in `config.js` and push.
 
 ## Local development
 
@@ -43,6 +51,6 @@ Open `http://localhost:8080/admin.html`. `localhost` counts as a secure origin, 
 
 ## Things to adjust
 
-- Event details are plain HTML in `index.html`. The program is the `.times` list, and the countdown target is the `Date.UTC(...)` line (13:00 Albania time = 12:00 UTC in January).
+- Event details are plain HTML in `index.html`, laid out like the printed card. The program is the `.prog` list, and the countdown target is the `Date.UTC(...)` line (13:00 Albania time = 12:00 UTC in January).
 - The calendar button uses 13:00 to 18:00 (`dates=` in its link). Change the end time if needed.
 - The WhatsApp message wording is editable in the admin Settings.

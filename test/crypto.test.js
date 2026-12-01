@@ -64,3 +64,28 @@ test('private key wrap/unwrap round trip and wrong passphrase', async () => {
   assert.ok(await C.verifyToken(token, keys.publicJwk));
   await assert.rejects(C.unwrapKeys(blob, 'wrong passphrase'), /Wrong passphrase/);
 });
+
+test('short code: sealed guest opens with its code only', async () => {
+  const s = await C.sealGuest({ name: ' Pranvera &  Indrit Zenelaj', greeting: 'Të nderuar' });
+  assert.ok(C.isCode(s.code));
+  const guests = { [s.lookup]: s.entry };
+  const p = await C.openGuest(s.code, guests);
+  assert.equal(p.name, 'Pranvera & Indrit Zenelaj');
+  assert.equal(p.greeting, 'Të nderuar');
+  assert.equal(await C.openGuest(C.newCode(), guests), null);
+  assert.equal(await C.openGuest(s.code, {}), null);
+  for (const bad of ['', 'short', s.code + 'x', null, 'a.b']) assert.equal(await C.openGuest(bad, guests), null);
+});
+
+test('short code: tampered entry is rejected', async () => {
+  const s = await C.sealGuest({ name: 'Arben' });
+  const raw = Buffer.from(s.entry, 'base64url'); raw[raw.length - 1] ^= 1;
+  assert.equal(await C.openGuest(s.code, { [s.lookup]: raw.toString('base64url') }), null);
+});
+
+test('secret round trip is tied to the private key', async () => {
+  const a = await C.generateKeyPair(), b = await C.generateKeyPair();
+  const blob = await C.sealSecret('github_pat_x', a.privateJwk);
+  assert.equal(await C.openSecret(blob, a.privateJwk), 'github_pat_x');
+  assert.equal(await C.openSecret(blob, b.privateJwk), null);
+});

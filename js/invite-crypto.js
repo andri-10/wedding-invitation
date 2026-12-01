@@ -112,6 +112,78 @@
     return !!a && !!b && a.x === b.x && a.y === b.y && a.crv === b.crv;
   }
 
+  /*
+   * Short links: <site>/#<code>, where code is 10 random letters/digits (~59 bits).
+   * guests.json maps lookup(code) -> AES-GCM(name, key derived from code), so the repo
+   * reveals neither the names nor the codes, and only someone holding a link can open its entry.
+   */
+  var CODE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  var CODE_RE = /^[A-Za-z0-9]{10}$/;
+
+  function newCode() {
+    var out = '';
+    while (out.length < 10) {
+      var b = randomBytes(16);
+      for (var i = 0; i < b.length && out.length < 10; i++) if (b[i] < 248) out += CODE_CHARS[b[i] % 62];
+    }
+    return out;
+  }
+  function isCode(s) { return CODE_RE.test(String(s || '')); }
+
+  async function sha(label, text) {
+    return new Uint8Array(await subtle.digest('SHA-256', enc.encode(label + ':' + text)));
+  }
+  async function codeLookup(code) { return b64u((await sha('wi-lookup', code)).slice(0, 12)); }
+  async function codeKey(code, usage) {
+    return subtle.importKey('raw', await sha('wi-key', code), 'AES-GCM', false, [usage]);
+  }
+
+  /** Returns { code, lookup, entry }. Put guests[lookup] = entry in guests.json. */
+  async function sealGuest(input, code) {
+    var name = cleanName(input.name);
+    if (!name) throw new Error('Recipient name is required');
+    if (name.length > 120) throw new Error('Recipient name is too long (max 120 characters)');
+    var g = GREETINGS.indexOf(input.greeting) >= 0 ? GREETINGS.indexOf(input.greeting) : 0;
+    code = code || newCode();
+    var iv = randomBytes(12);
+    var ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: iv }, await codeKey(code, 'encrypt'),
+      enc.encode(JSON.stringify({ n: name, g: g, t: Date.now() }))));
+    var both = new Uint8Array(iv.length + ct.length); both.set(iv); both.set(ct, iv.length);
+    return { code: code, lookup: await codeLookup(code), entry: b64u(both), name: name, greeting: GREETINGS[g] };
+  }
+
+  /** Returns { name, greeting, id } or null. guests is the "guests" object from guests.json. */
+  async function openGuest(code, guests) {
+    try {
+      if (!isCode(code) || !guests) return null;
+      var lookup = await codeLookup(code);
+      if (!Object.prototype.hasOwnProperty.call(guests, lookup)) return null;
+      var raw = unb64u(guests[lookup]);
+      var pt = await subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, await codeKey(code, 'decrypt'), raw.slice(12));
+      var p = JSON.parse(dec.decode(pt));
+      if (!p || typeof p.n !== 'string') return null;
+      return { name: p.n, greeting: GREETINGS[p.g] || GREETINGS[0], id: lookup };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** Encrypt a small secret (the GitHub token) with a key derived from the unlocked private key. */
+  async function secretKey(privateJwk, usage) {
+    return subtle.importKey('raw', await sha('wi-secret', privateJwk.d), 'AES-GCM', false, [usage]);
+  }
+  async function sealSecret(text, privateJwk) {
+    var iv = randomBytes(12);
+    var ct = await subtle.encrypt({ name: 'AES-GCM', iv: iv }, await secretKey(privateJwk, 'encrypt'), enc.encode(text));
+    return b64u(iv) + '.' + b64u(ct);
+  }
+  async function openSecret(blob, privateJwk) {
+    try {
+      var p = String(blob).split('.');
+      return dec.decode(await subtle.decrypt({ name: 'AES-GCM', iv: unb64u(p[0]) }, await secretKey(privateJwk, 'decrypt'), unb64u(p[1])));
+    } catch (e) { return null; }
+  }
+
   var api = {
     available: !!subtle,
     GREETINGS: GREETINGS,
@@ -121,7 +193,13 @@
     wrapKeys: wrapKeys,
     unwrapKeys: unwrapKeys,
     samePublicKey: samePublicKey,
-    cleanName: cleanName
+    cleanName: cleanName,
+    newCode: newCode,
+    isCode: isCode,
+    sealGuest: sealGuest,
+    openGuest: openGuest,
+    sealSecret: sealSecret,
+    openSecret: openSecret
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

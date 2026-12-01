@@ -56,6 +56,10 @@ details>*+*{margin-top:10px}
 .hist .acts{display:flex;gap:8px;flex-wrap:wrap}
 .status{font-size:14px;margin:0}
 .status b{font-weight:500}
+.live{font-size:14px;margin:0;padding:8px 12px;border-left:3px solid var(--gold);background:rgba(220,193,133,.2)}
+.live.ok{border-color:var(--good);background:rgba(44,106,63,.08);color:var(--good)}
+.live.bad{border-color:var(--bad);background:rgba(155,44,29,.07);color:var(--bad)}
+h3{margin:8px 0 0;font:400 18px/1.3 var(--display)}
 @media (max-width:480px){.btn{flex:1 1 100%}.hist .acts .btn{flex:1 1 auto}}
 </style>
 </head>
@@ -123,12 +127,19 @@ details>*+*{margin-top:10px}
         <option>I nderuar</option>
         <option>E nderuar</option>
       </select>
+      <p class="warn" id="gh-missing" hidden>Short links are saved to GitHub. Add a GitHub token under <b>Settings → GitHub publishing</b> first.</p>
       <p class="error" id="err-gen" role="alert"></p>
       <button class="btn primary" id="btn-gen" type="button">Generate link</button>
+      <details>
+        <summary>GitHub not working? Make a long link instead</summary>
+        <p class="muted">Long links work instantly without GitHub, but they are about 200 characters.</p>
+        <button class="btn small" id="btn-gen-long" type="button">Generate long link</button>
+      </details>
 
       <div class="result" id="result" hidden>
         <label for="link">Personal link</label>
         <input id="link" type="text" readonly>
+        <p class="live" id="r-live" role="status" hidden></p>
         <label for="msg">Message</label>
         <textarea id="msg" rows="7" readonly></textarea>
         <div class="row">
@@ -146,7 +157,7 @@ details>*+*{margin-top:10px}
       <h2>Generated links</h2>
       <p class="muted" id="hist-empty">Nothing generated on this device yet.</p>
       <ul class="hist" id="hist"></ul>
-      <p class="muted">To disable a link, add its id to <code>revoked</code> in <code>config.js</code> and push.</p>
+      <p class="muted"><b>Remove</b> on a short link also switches it off (it is deleted from <code>guests.json</code>). To disable an old long link, add its id to <code>revoked</code> in <code>config.js</code> and push.</p>
     </div>
 
     <div class="card">
@@ -155,6 +166,17 @@ details>*+*{margin-top:10px}
       <label for="base">Invitation address</label>
       <input id="base" type="url" inputmode="url" spellcheck="false">
       <p class="muted">Where <code>index.html</code> is hosted. Change this if you use a custom domain.</p>
+      <h3>GitHub publishing</h3>
+      <p class="muted">Each short link is saved to <code>guests.json</code> in your repo (names are encrypted there). This needs a GitHub token:
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">create a fine-grained token</a>,
+        set <b>Repository access → Only select repositories →</b> your invitation repo, and <b>Permissions → Contents → Read and write</b>.
+        The token is stored in this browser, encrypted with your signing key.</p>
+      <label for="repo">Repository (owner/name)</label>
+      <input id="repo" type="text" spellcheck="false" autocomplete="off">
+      <label for="gh-token">Token</label>
+      <input id="gh-token" type="password" spellcheck="false" autocomplete="off" placeholder="github_pat_…">
+      <div class="row"><button class="btn small" id="btn-gh-save" type="button">Save and test</button><button class="btn small danger" id="btn-gh-clear" type="button">Remove token</button></div>
+      <p class="status" id="gh-status"></p>
       <label for="tpl">Message template</label>
       <textarea id="tpl" rows="7" spellcheck="false"></textarea>
       <p class="muted">Placeholders: <code>{greeting}</code> <code>{name}</code> <code>{link}</code></p>
@@ -180,6 +202,8 @@ details>*+*{margin-top:10px}
   var C = window.InviteCrypto, cfg = window.INVITE_CONFIG || {};
   var $ = function (id) { return document.getElementById(id); };
   var K_KEY = 'invite.key.v1', K_HIST = 'invite.history.v1', K_BASE = 'invite.base.v1', K_TPL = 'invite.template.v1';
+  var K_GH = 'invite.github.v1', K_REPO = 'invite.repo.v1';
+  var ghToken = null; // decrypted GitHub token, kept in memory only
   var DEFAULT_TPL = '{greeting} {name},\n\nMe gëzim ju ftojmë në dasmën tonë, 31 Janar 2027.\nFtesa juaj personale:\n{link}\n\nFarida & Flamur';
   var keys = null; // decrypted key pair, kept in memory only
 
@@ -208,6 +232,75 @@ details>*+*{margin-top:10px}
       try { document.execCommand('copy'); done(); } catch (e) {}
       document.body.removeChild(ta);
     }
+  }
+
+  /* ---- GitHub: guests.json is read and written through the contents API ---- */
+  function defaultRepo() {
+    var m = location.hostname.match(/^([^.]+)\.github\.io$/i), seg = location.pathname.split('/').filter(Boolean)[0];
+    return m && seg && seg.indexOf('.') < 0 ? m[1] + '/' + seg : 'andri-10/wedding-invitation';
+  }
+  function repo() { return $('repo').value.trim() || defaultRepo(); }
+  async function gh(path, opts) {
+    opts = opts || {};
+    var r;
+    try {
+      r = await fetch('https://api.github.com/repos/' + repo() + path, {
+        method: opts.method || 'GET', cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + ghToken, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
+    } catch (e) { throw new Error('Could not reach GitHub. Check your connection.'); }
+    if (!r.ok) {
+      var msg = r.status === 401 ? 'GitHub rejected the token (expired or mistyped). Update it in Settings.'
+        : (r.status === 403 || r.status === 404) ? 'The token cannot access ' + repo() + '/guests.json. It needs Contents: Read and write on that repo.'
+        : 'GitHub error ' + r.status + '.';
+      var err = new Error(msg); err.status = r.status; throw err;
+    }
+    return r.json();
+  }
+  function b64decode(t) { return new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), function (c) { return c.charCodeAt(0); })); }
+  function b64encode(t) { var b = new TextEncoder().encode(t), s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+  async function updateGuests(change, message) {
+    if (!ghToken) throw new Error('Add a GitHub token under Settings → GitHub publishing first.');
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var f = await gh('/contents/guests.json?ref=main');
+      var data = JSON.parse(b64decode(f.content));
+      data.guests = data.guests || {};
+      change(data.guests);
+      try {
+        await gh('/contents/guests.json', { method: 'PUT', body: { message: message, content: b64encode(JSON.stringify(data, null, 1) + '\n'), sha: f.sha, branch: 'main' } });
+        return;
+      } catch (e) { if (e.status !== 409 && e.status !== 422) throw e; }
+    }
+    throw new Error('GitHub kept reporting a conflict. Try again.');
+  }
+  function renderGh() {
+    setHidden('gh-missing', !!ghToken);
+    setText('gh-status', ghToken ? 'Token saved for ' + repo() + '.' : 'No token saved on this device.');
+  }
+
+  /* Poll the deployed guests.json until the new entry is live (GitHub Pages takes about a minute). */
+  function setLive(cls, text) { var el = $('r-live'); el.className = 'live ' + (cls || ''); el.textContent = text; el.hidden = false; }
+  function watchLive(item) {
+    var start = Date.now();
+    setLive('', 'Saved. GitHub is publishing it, usually within a minute. Checking…');
+    (async function poll() {
+      if (current !== item) return;
+      try {
+        var r = await fetch(baseUrl() + 'guests.json?' + Date.now(), { cache: 'no-store' });
+        if (r.ok) {
+          var g = (await r.json()).guests || {};
+          if (Object.prototype.hasOwnProperty.call(g, item.lookup)) {
+            setLive('ok', '✓ Live. The link works now, safe to send.');
+            var l = read(K_HIST, []); l.forEach(function (x) { if (x.lookup === item.lookup) x.live = true; }); write(K_HIST, l);
+            item.live = true; return;
+          }
+        }
+      } catch (e) {}
+      if (current !== item) return;
+      if (Date.now() - start > 6 * 60e3) { setLive('bad', 'Still not live after 6 minutes. Check the Actions tab of the repo on GitHub.'); return; }
+      setTimeout(poll, 5000);
+    })();
   }
 
   function waUrl(item) { return 'https://wa.me/?text=' + encodeURIComponent(message(item)); }
@@ -242,8 +335,8 @@ details>*+*{margin-top:10px}
       var li = document.createElement('li');
       var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = item.greeting + ' ' + item.name;
       var meta = document.createElement('div'); meta.className = 'meta';
-      meta.textContent = new Date(item.t).toLocaleString() + ' · id ';
-      var id = document.createElement('span'); id.className = 'mono'; id.textContent = item.id; meta.appendChild(id);
+      meta.textContent = new Date(item.t).toLocaleString() + (item.lookup ? ' · short link' : ' · long link · id ');
+      if (!item.lookup) { var id = document.createElement('span'); id.className = 'mono'; id.textContent = item.id; meta.appendChild(id); }
       var acts = document.createElement('div'); acts.className = 'acts';
       function mk(label, fn, cls) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + (cls || ''); b.textContent = label; b.addEventListener('click', fn); return b;
@@ -252,9 +345,17 @@ details>*+*{margin-top:10px}
       var wa = document.createElement('a'); wa.className = 'btn small primary'; wa.textContent = 'WhatsApp'; wa.href = waUrl(item); wa.target = '_blank'; wa.rel = 'noopener';
       acts.appendChild(wa);
       acts.appendChild(mk('Show', function () { showResult(item); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
-      acts.appendChild(mk('Remove', function () {
-        var l = read(K_HIST, []); l.splice(idx, 1); write(K_HIST, l); renderHistory();
-      }, 'danger'));
+      var rm = mk('Remove', async function () {
+        if (item.lookup) {
+          if (!window.confirm('Remove ' + item.name + ' and switch their link off?')) return;
+          rm.disabled = true;
+          try {
+            await updateGuests(function (g) { delete g[item.lookup]; }, 'Remove an invitation link');
+          } catch (e) { rm.disabled = false; window.alert(e.message); return; }
+        }
+        var l = read(K_HIST, []).filter(function (x) { return x.t !== item.t || x.name !== item.name; }); write(K_HIST, l); renderHistory();
+      }, 'danger');
+      acts.appendChild(rm);
       li.appendChild(nm); li.appendChild(meta); li.appendChild(acts);
       ul.appendChild(li);
     });
@@ -270,6 +371,8 @@ details>*+*{margin-top:10px}
     setHidden('r-share', !navigator.share);
     setHidden('result', false);
     setText('r-note', '');
+    $('r-live').hidden = true;
+    if (item.lookup) { if (item.live) setLive('ok', '✓ Live. The link works now.'); else watchLive(item); }
   }
 
   /* ---- setup / unlock ---- */
@@ -283,7 +386,7 @@ details>*+*{margin-top:10px}
       var k = await C.generateKeyPair();
       var blob = await C.wrapKeys(k, p1);
       if (!write(K_KEY, blob)) throw new Error('This browser blocked local storage, so the key could not be saved.');
-      keys = k; $('pass1').value = ''; $('pass2').value = '';
+      keys = k; $('pass1').value = ''; $('pass2').value = ''; ghToken = null; try { localStorage.removeItem(K_GH); } catch (e) {} renderGh();
       render(); renderHistory();
     } catch (e) { setText('err-setup', e.message); }
     busy(btn, false);
@@ -307,6 +410,9 @@ details>*+*{margin-top:10px}
     try {
       keys = await C.unwrapKeys(read(K_KEY, null), $('pass-unlock').value);
       $('pass-unlock').value = '';
+      var sealed = read(K_GH, null);
+      ghToken = sealed ? await C.openSecret(sealed, keys.privateJwk) : null;
+      renderGh();
       render(); renderHistory();
     } catch (e) { setText('err-unlock', e.message); }
     busy(btn, false);
@@ -319,16 +425,42 @@ details>*+*{margin-top:10px}
     try { localStorage.removeItem(K_KEY); } catch (e) {}
     keys = null; render();
   });
-  $('btn-lock').addEventListener('click', function () { keys = null; setHidden('result', true); render(); });
+  $('btn-lock').addEventListener('click', function () { keys = null; ghToken = null; current = null; setHidden('result', true); render(); });
+
+  $('btn-gh-save').addEventListener('click', async function () {
+    var btn = this, t = $('gh-token').value.trim();
+    if (!t && !ghToken) return setText('gh-status', 'Paste a token first.');
+    busy(btn, true); setText('gh-status', 'Testing…');
+    var prev = ghToken; if (t) ghToken = t;
+    try {
+      await gh('/contents/guests.json?ref=main');
+      write(K_REPO, $('repo').value.trim());
+      if (t) write(K_GH, await C.sealSecret(t, keys.privateJwk));
+      $('gh-token').value = '';
+      renderGh(); setText('gh-status', 'Connected to ' + repo() + '. Ready to create short links.');
+    } catch (e) { ghToken = prev; renderGh(); setText('gh-status', e.message); }
+    busy(btn, false);
+  });
+  $('btn-gh-clear').addEventListener('click', function () {
+    ghToken = null; try { localStorage.removeItem(K_GH); } catch (e) {} renderGh();
+  });
 
   /* ---- generate ---- */
-  async function generate() {
-    var btn = $('btn-gen');
+  async function generate(long) {
+    var btn = long ? $('btn-gen-long') : $('btn-gen');
     setText('err-gen', '');
     busy(btn, true);
     try {
-      var res = await C.createToken({ name: $('name').value, greeting: $('greet').value }, keys.privateJwk);
-      var item = { id: res.payload.id, name: res.payload.n, greeting: C.GREETINGS[res.payload.g], url: baseUrl() + '#' + res.token, t: res.payload.t };
+      var item;
+      if (long) {
+        var res = await C.createToken({ name: $('name').value, greeting: $('greet').value }, keys.privateJwk);
+        item = { id: res.payload.id, name: res.payload.n, greeting: C.GREETINGS[res.payload.g], url: baseUrl() + '#' + res.token, t: res.payload.t };
+      } else {
+        if (!ghToken) throw new Error('Add a GitHub token under Settings → GitHub publishing first.');
+        var sg = await C.sealGuest({ name: $('name').value, greeting: $('greet').value });
+        await updateGuests(function (g) { g[sg.lookup] = sg.entry; }, 'Add an invitation link');
+        item = { lookup: sg.lookup, name: sg.name, greeting: sg.greeting, url: baseUrl() + '#' + sg.code, t: Date.now() };
+      }
       var list = read(K_HIST, []); list.unshift(item); write(K_HIST, list);
       showResult(item); renderHistory();
       $('name').value = '';
@@ -336,8 +468,9 @@ details>*+*{margin-top:10px}
     } catch (e) { setText('err-gen', e.message); }
     busy(btn, false);
   }
-  $('btn-gen').addEventListener('click', generate);
-  $('name').addEventListener('keydown', function (e) { if (e.key === 'Enter') generate(); });
+  $('btn-gen').addEventListener('click', function () { generate(false); });
+  $('btn-gen-long').addEventListener('click', function () { generate(true); });
+  $('name').addEventListener('keydown', function (e) { if (e.key === 'Enter') generate(false); });
 
   $('r-copy-link').addEventListener('click', function () { if (current) copy(current.url, true); });
   $('r-copy-msg').addEventListener('click', function () { if (current) copy(message(current), true); });
@@ -356,6 +489,7 @@ details>*+*{margin-top:10px}
   $('base').value = read(K_BASE, '') || defaultBase();
   $('base').addEventListener('change', function () { write(K_BASE, $('base').value.trim()); });
   $('tpl').value = read(K_TPL, '') || DEFAULT_TPL;
+  $('repo').value = read(K_REPO, '') || defaultRepo();
   $('tpl').addEventListener('input', function () { write(K_TPL, $('tpl').value); if (current) { $('msg').value = message(current); $('r-wa').href = waUrl(current); } });
 
   if (!C || !C.available) { setHidden('unsupported', false); return; }
