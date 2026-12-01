@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Invitation admin</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0f1f1b; --ivory:#f7f1e3; --paper:#fcf8ee; --gold:#9c7420; --gold-deep:#654610; --text:#1c2823; --muted:#4b5a53; --bad:#9b2c1d; --good:#2c6a3f;
+  --display:"Bodoni Moda","Didot","Times New Roman",serif; --body:"Jost","Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ivory);color:var(--text);font:400 16px/1.55 var(--body);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(90% 40% at 50% 0%,rgba(220,193,133,.25),transparent 70%)}
+.wrap{max-width:680px;margin:0 auto;padding:36px 18px 80px;display:grid;gap:18px}
+header{text-align:center;padding:8px 0 6px}
+.eyebrow{margin:0;font-size:12px;font-weight:500;letter-spacing:.38em;text-transform:uppercase;color:var(--gold-deep)}
+h1{margin:6px 0 2px;font:italic 400 clamp(34px,9vw,48px)/1.1 var(--display);color:var(--gold-deep)}
+h2{margin:0 0 6px;font:400 22px/1.25 var(--display);color:var(--text)}
+.muted{color:var(--muted);font-size:14px;margin:0}
+.card{background:var(--paper);border:1px solid var(--gold);padding:22px 20px;box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 5px rgba(156,116,32,.35);display:grid;gap:12px}
+.card[hidden],[hidden]{display:none!important}
+label{font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--gold-deep)}
+input,select,textarea{width:100%;font:400 16px/1.4 var(--body);color:var(--text);background:#fff;border:1px solid rgba(101,70,16,.55);border-radius:0;padding:12px 12px}
+textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+.btn{appearance:none;cursor:pointer;border:1.5px solid var(--gold-deep);background:transparent;color:var(--gold-deep);font:500 12px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;padding:14px 18px;text-decoration:none;text-align:center;transition:background .2s,color .2s}
+.btn:hover{background:var(--gold-deep);color:var(--paper)}
+.btn.primary{background:var(--gold-deep);color:var(--paper)}
+.btn.primary:hover{background:var(--ink);border-color:var(--ink)}
+.btn.small{padding:10px 12px;font-size:11px;letter-spacing:.14em}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.danger:hover{background:var(--bad);color:#fff}
+.btn[disabled]{opacity:.5;cursor:wait}
+.error{margin:0;color:var(--bad);font-size:14px;min-height:0}
+.error:empty{display:none}
+.ok{color:var(--good);font-size:14px;margin:0}
+.warn{border-left:3px solid var(--gold);padding:8px 12px;background:rgba(220,193,133,.2);font-size:14px;margin:0}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+details summary{cursor:pointer;color:var(--gold-deep);font-size:14px;font-weight:500}
+details[open] summary{margin-bottom:10px}
+details>*+*{margin-top:10px}
+.result{display:grid;gap:10px;border-top:1px solid rgba(156,116,32,.4);padding-top:14px}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.hist li{border:1px solid rgba(156,116,32,.45);padding:12px;display:grid;gap:8px;background:#fff}
+.hist .nm{font-weight:500}
+.hist .meta{font-size:12.5px;color:var(--muted)}
+.hist .acts{display:flex;gap:8px;flex-wrap:wrap}
+.status{font-size:14px;margin:0}
+.status b{font-weight:500}
+@media (max-width:480px){.btn{flex:1 1 100%}.hist .acts .btn{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="eyebrow">Admin</p>
+    <h1>Invitation links</h1>
+    <p class="muted">Farida &amp; Flamur · 31 January 2027</p>
+  </header>
+
+  <p class="warn" id="unsupported" hidden>This browser blocks the Web Crypto API. Open this page over HTTPS (your GitHub Pages URL) or on <code>localhost</code>.</p>
+
+  <!-- First run -->
+  <section class="card" id="v-setup" hidden>
+    <h2>Create your signing key</h2>
+    <p class="muted">The private key stays in this browser, encrypted with your passphrase. Only the public key goes into the repo. Without the private key nobody can create a link that opens the invitation.</p>
+    <label for="pass1">Passphrase (min. 8 characters)</label>
+    <input id="pass1" type="password" autocomplete="new-password">
+    <label for="pass2">Repeat passphrase</label>
+    <input id="pass2" type="password" autocomplete="new-password">
+    <p class="error" id="err-setup" role="alert"></p>
+    <button class="btn primary" id="btn-create" type="button">Create key</button>
+    <details>
+      <summary>I already have an encrypted key backup</summary>
+      <label for="import-text">Paste backup</label>
+      <textarea id="import-text" rows="4" spellcheck="false"></textarea>
+      <p class="error" id="err-import" role="alert"></p>
+      <button class="btn" id="btn-import" type="button">Import backup</button>
+    </details>
+  </section>
+
+  <!-- Unlock -->
+  <section class="card" id="v-unlock" hidden>
+    <h2>Unlock</h2>
+    <label for="pass-unlock">Passphrase</label>
+    <input id="pass-unlock" type="password" autocomplete="current-password">
+    <p class="error" id="err-unlock" role="alert"></p>
+    <button class="btn primary" id="btn-unlock" type="button">Unlock</button>
+    <details>
+      <summary>Replace or forget the key on this device</summary>
+      <p class="muted">Forgetting deletes the encrypted key from this browser. Make sure you have a backup, because links signed with it can't be recreated without it.</p>
+      <button class="btn danger small" id="btn-forget" type="button">Forget key</button>
+    </details>
+  </section>
+
+  <!-- Public key must be published -->
+  <section class="card" id="v-pub" hidden>
+    <h2>Publish your public key</h2>
+    <p class="warn" id="pub-reason"></p>
+    <p class="muted">Replace the <code>publicKey</code> line in <code>config.js</code> with this, then commit and push. Links only work once the deployed site has it.</p>
+    <textarea id="pub-snippet" rows="3" readonly spellcheck="false"></textarea>
+    <button class="btn" id="btn-copy-pub" type="button">Copy</button>
+  </section>
+
+  <!-- Generator -->
+  <section hidden id="v-gen" style="display:grid;gap:18px">
+    <div class="card">
+      <h2>New invitation link</h2>
+      <label for="name">Recipients</label>
+      <input id="name" type="text" maxlength="120" placeholder="Pranvera &amp; Indrit Zenelaj" autocomplete="off">
+      <label for="greet">Greeting</label>
+      <select id="greet">
+        <option>Të nderuar</option>
+        <option>I nderuar</option>
+        <option>E nderuar</option>
+      </select>
+      <p class="error" id="err-gen" role="alert"></p>
+      <button class="btn primary" id="btn-gen" type="button">Generate link</button>
+
+      <div class="result" id="result" hidden>
+        <label for="link">Personal link</label>
+        <input id="link" type="text" readonly>
+        <label for="msg">Message</label>
+        <textarea id="msg" rows="7" readonly></textarea>
+        <div class="row">
+          <button class="btn" id="r-copy-link" type="button">Copy link</button>
+          <button class="btn" id="r-copy-msg" type="button">Copy message</button>
+          <a class="btn primary" id="r-wa" target="_blank" rel="noopener">WhatsApp</a>
+          <button class="btn" id="r-share" type="button" hidden>Share…</button>
+          <a class="btn" id="r-open" target="_blank" rel="noopener">Preview</a>
+        </div>
+        <p class="ok" id="r-note" role="status"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Generated links</h2>
+      <p class="muted" id="hist-empty">Nothing generated on this device yet.</p>
+      <ul class="hist" id="hist"></ul>
+      <p class="muted">To disable a link, add its id to <code>revoked</code> in <code>config.js</code> and push.</p>
+    </div>
+
+    <div class="card">
+      <h2>Settings</h2>
+      <p class="status" id="key-status"></p>
+      <label for="base">Invitation address</label>
+      <input id="base" type="url" inputmode="url" spellcheck="false">
+      <p class="muted">Where <code>index.html</code> is hosted. Change this if you use a custom domain.</p>
+      <label for="tpl">Message template</label>
+      <textarea id="tpl" rows="7" spellcheck="false"></textarea>
+      <p class="muted">Placeholders: <code>{greeting}</code> <code>{name}</code> <code>{link}</code></p>
+      <details>
+        <summary>Encrypted key backup</summary>
+        <p class="muted">Safe to store anywhere: it is useless without your passphrase.</p>
+        <textarea id="backup" rows="4" readonly spellcheck="false"></textarea>
+        <div class="row">
+          <button class="btn small" id="btn-copy-backup" type="button">Copy backup</button>
+          <button class="btn small" id="btn-dl-backup" type="button">Download</button>
+        </div>
+      </details>
+      <button class="btn small" id="btn-lock" type="button">Lock</button>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="js/invite-crypto.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.InviteCrypto, cfg = window.INVITE_CONFIG || {};
+  var $ = function (id) { return document.getElementById(id); };
+  var K_KEY = 'invite.key.v1', K_HIST = 'invite.history.v1', K_BASE = 'invite.base.v1', K_TPL = 'invite.template.v1';
+  var DEFAULT_TPL = '{greeting} {name},\n\nMe gëzim ju ftojmë në dasmën tonë, 31 Janar 2027.\nFtesa juaj personale:\n{link}\n\nFarida & Flamur';
+  var keys = null; // decrypted key pair, kept in memory only
+
+  function read(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function setHidden(id, h) { $(id).hidden = !!h; }
+  function setText(id, t) { $(id).textContent = t || ''; }
+  function busy(btn, b) { btn.disabled = !!b; }
+
+  function defaultBase() { return new URL('./', window.location.href).href; }
+  function baseUrl() { return ($('base').value.trim() || defaultBase()).replace(/#.*$/, ''); }
+  function template() { return $('tpl').value || DEFAULT_TPL; }
+  function message(item) {
+    return template().replace(/\{greeting\}/g, item.greeting).replace(/\{name\}/g, item.name).replace(/\{link\}/g, item.url);
+  }
+
+  function copy(text, note) {
+    function done() { if (note) { setText('r-note', 'Copied.'); setTimeout(function () { setText('r-note', ''); }, 1800); } }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  }
+
+  function waUrl(item) { return 'https://wa.me/?text=' + encodeURIComponent(message(item)); }
+
+  function render() {
+    var blob = read(K_KEY, null);
+    setHidden('v-setup', !!blob || !!keys);
+    setHidden('v-unlock', !blob || !!keys);
+    $('v-gen').hidden = !keys;
+    var match = !!keys && C.samePublicKey(cfg.publicKey, keys.publicJwk);
+    setHidden('v-pub', !keys || match);
+    if (keys) {
+      $('pub-snippet').value = 'publicKey: ' + JSON.stringify(keys.publicJwk) + ',';
+      setText('pub-reason', cfg.publicKey
+        ? 'The public key in config.js does not match this key, so new links will show as invalid.'
+        : 'config.js has no public key yet, so the invitation page will refuse every link.');
+      var st = $('key-status');
+      st.innerHTML = '';
+      var b = document.createElement('b');
+      b.textContent = match ? 'Key status: ready. ' : 'Key status: config.js is out of date. ';
+      st.appendChild(b);
+      st.appendChild(document.createTextNode(match ? 'The deployed config.js matches your signing key.' : 'See "Publish your public key" above.'));
+      $('backup').value = JSON.stringify(blob);
+    }
+  }
+
+  function renderHistory() {
+    var list = read(K_HIST, []), ul = $('hist');
+    ul.innerHTML = '';
+    setHidden('hist-empty', list.length > 0);
+    list.forEach(function (item, idx) {
+      var li = document.createElement('li');
+      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = item.greeting + ' ' + item.name;
+      var meta = document.createElement('div'); meta.className = 'meta';
+      meta.textContent = new Date(item.t).toLocaleString() + ' · id ';
+      var id = document.createElement('span'); id.className = 'mono'; id.textContent = item.id; meta.appendChild(id);
+      var acts = document.createElement('div'); acts.className = 'acts';
+      function mk(label, fn, cls) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + (cls || ''); b.textContent = label; b.addEventListener('click', fn); return b;
+      }
+      acts.appendChild(mk('Copy link', function () { copy(item.url); }));
+      var wa = document.createElement('a'); wa.className = 'btn small primary'; wa.textContent = 'WhatsApp'; wa.href = waUrl(item); wa.target = '_blank'; wa.rel = 'noopener';
+      acts.appendChild(wa);
+      acts.appendChild(mk('Show', function () { showResult(item); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+      acts.appendChild(mk('Remove', function () {
+        var l = read(K_HIST, []); l.splice(idx, 1); write(K_HIST, l); renderHistory();
+      }, 'danger'));
+      li.appendChild(nm); li.appendChild(meta); li.appendChild(acts);
+      ul.appendChild(li);
+    });
+  }
+
+  var current = null;
+  function showResult(item) {
+    current = item;
+    $('link').value = item.url;
+    $('msg').value = message(item);
+    $('r-wa').href = waUrl(item);
+    $('r-open').href = item.url;
+    setHidden('r-share', !navigator.share);
+    setHidden('result', false);
+    setText('r-note', '');
+  }
+
+  /* ---- setup / unlock ---- */
+  $('btn-create').addEventListener('click', async function () {
+    var p1 = $('pass1').value, p2 = $('pass2').value, btn = this;
+    setText('err-setup', '');
+    if (p1.length < 8) return setText('err-setup', 'Use at least 8 characters.');
+    if (p1 !== p2) return setText('err-setup', 'The passphrases do not match.');
+    busy(btn, true);
+    try {
+      var k = await C.generateKeyPair();
+      var blob = await C.wrapKeys(k, p1);
+      if (!write(K_KEY, blob)) throw new Error('This browser blocked local storage, so the key could not be saved.');
+      keys = k; $('pass1').value = ''; $('pass2').value = '';
+      render(); renderHistory();
+    } catch (e) { setText('err-setup', e.message); }
+    busy(btn, false);
+  });
+
+  $('btn-import').addEventListener('click', function () {
+    setText('err-import', '');
+    try {
+      var blob = JSON.parse($('import-text').value);
+      if (!blob || !blob.salt || !blob.iv || !blob.ct || !blob.iter || !blob.pub) throw new Error();
+      if (!write(K_KEY, blob)) throw new Error('storage');
+      $('import-text').value = '';
+      render();
+    } catch (e) { setText('err-import', 'That does not look like a valid key backup.'); }
+  });
+
+  async function unlock() {
+    var btn = $('btn-unlock');
+    setText('err-unlock', '');
+    busy(btn, true);
+    try {
+      keys = await C.unwrapKeys(read(K_KEY, null), $('pass-unlock').value);
+      $('pass-unlock').value = '';
+      render(); renderHistory();
+    } catch (e) { setText('err-unlock', e.message); }
+    busy(btn, false);
+  }
+  $('btn-unlock').addEventListener('click', unlock);
+  $('pass-unlock').addEventListener('keydown', function (e) { if (e.key === 'Enter') unlock(); });
+
+  $('btn-forget').addEventListener('click', function () {
+    if (!window.confirm('Delete the encrypted key from this browser? Without a backup you will not be able to create valid links again.')) return;
+    try { localStorage.removeItem(K_KEY); } catch (e) {}
+    keys = null; render();
+  });
+  $('btn-lock').addEventListener('click', function () { keys = null; setHidden('result', true); render(); });
+
+  /* ---- generate ---- */
+  async function generate() {
+    var btn = $('btn-gen');
+    setText('err-gen', '');
+    busy(btn, true);
+    try {
+      var res = await C.createToken({ name: $('name').value, greeting: $('greet').value }, keys.privateJwk);
+      var item = { id: res.payload.id, name: res.payload.n, greeting: C.GREETINGS[res.payload.g], url: baseUrl() + '#' + res.token, t: res.payload.t };
+      var list = read(K_HIST, []); list.unshift(item); write(K_HIST, list);
+      showResult(item); renderHistory();
+      $('name').value = '';
+      $('link').focus(); $('link').select();
+    } catch (e) { setText('err-gen', e.message); }
+    busy(btn, false);
+  }
+  $('btn-gen').addEventListener('click', generate);
+  $('name').addEventListener('keydown', function (e) { if (e.key === 'Enter') generate(); });
+
+  $('r-copy-link').addEventListener('click', function () { if (current) copy(current.url, true); });
+  $('r-copy-msg').addEventListener('click', function () { if (current) copy(message(current), true); });
+  $('r-share').addEventListener('click', function () {
+    if (current && navigator.share) navigator.share({ text: message(current) }).catch(function () {});
+  });
+  $('btn-copy-pub').addEventListener('click', function () { copy($('pub-snippet').value); this.textContent = 'Copied'; var b = this; setTimeout(function () { b.textContent = 'Copy'; }, 1800); });
+  $('btn-copy-backup').addEventListener('click', function () { copy($('backup').value); });
+  $('btn-dl-backup').addEventListener('click', function () {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([$('backup').value], { type: 'application/json' }));
+    a.download = 'invite-key-backup.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  });
+
+  /* ---- settings persistence ---- */
+  $('base').value = read(K_BASE, '') || defaultBase();
+  $('base').addEventListener('change', function () { write(K_BASE, $('base').value.trim()); });
+  $('tpl').value = read(K_TPL, '') || DEFAULT_TPL;
+  $('tpl').addEventListener('input', function () { write(K_TPL, $('tpl').value); if (current) { $('msg').value = message(current); $('r-wa').href = waUrl(current); } });
+
+  if (!C || !C.available) { setHidden('unsupported', false); return; }
+  render();
+})();
+</script>
+</body>
+</html>
