@@ -184,7 +184,28 @@
     } catch (e) { return null; }
   }
 
+  /*
+   * Simple links (current default): <site>/#<base64url(name)>. No security, just keeps the
+   * name out of plain sight so it isn't casually edited.
+   */
+  var NAME_RE = /^[\p{L}\p{M}0-9 &.,'’()\-]+$/u;
+  function encodeName(name) {
+    var n = cleanName(name);
+    if (!n) throw new Error('Type the guest name first');
+    if (n.length > 120) throw new Error('Name is too long (max 120 characters)');
+    return b64u(enc.encode(n));
+  }
+  function decodeName(token) {
+    try {
+      if (!/^[A-Za-z0-9_-]{2,200}$/.test(String(token || ''))) return null;
+      var n = cleanName(new TextDecoder('utf-8', { fatal: true }).decode(unb64u(token)));
+      return n && n.length <= 120 && NAME_RE.test(n) ? n : null;
+    } catch (e) { return null; }
+  }
+
   var api = {
+    encodeName: encodeName,
+    decodeName: decodeName,
     available: !!subtle,
     GREETINGS: GREETINGS,
     generateKeyPair: generateKeyPair,

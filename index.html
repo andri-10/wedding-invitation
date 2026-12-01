@@ -334,13 +334,16 @@ main{position:relative;z-index:1;overflow-x:clip}
     var token = tokenFromHash();
     if(!token){ deny('Ju lutemi hapni ftesën përmes lidhjes personale që ju është dërguar.'); return null; }
     var p = null;
-    if(C.isCode(token)){
-      try {
-        var res = await fetch('guests.json', {cache:'no-store'});
-        if(res.ok) p = await C.openGuest(token, (await res.json()).guests);
-      } catch (e) {}
-    } else if(cfg.publicKey){
-      p = await C.verifyToken(token, cfg.publicKey);
+    if(token.indexOf('.') !== -1){
+      if(cfg.publicKey) p = await C.verifyToken(token, cfg.publicKey);            // older signed link
+    } else {
+      if(C.isCode(token)){                                                       // older short code
+        try {
+          var res = await fetch('guests.json', {cache:'no-store'});
+          if(res.ok) p = await C.openGuest(token, (await res.json()).guests);
+        } catch (e) {}
+      }
+      if(!p){ var n = C.decodeName(token); if(n) p = { name: n, id: token }; }  // current: name in the link
     }
     if(!p || (cfg.revoked || []).indexOf(p.id) !== -1){ deny(INVALID); return null; }
     return p;

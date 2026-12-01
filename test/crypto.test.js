@@ -89,3 +89,13 @@ test('secret round trip is tied to the private key', async () => {
   assert.equal(await C.openSecret(blob, a.privateJwk), 'github_pat_x');
   assert.equal(await C.openSecret(blob, b.privateJwk), null);
 });
+
+test('simple name links round trip and reject junk', () => {
+  for (const n of ['Pranvera & Indrit Zenelaj', 'Fam. Çela', 'Arbën', "O'Neil-Krasniqi (2)"]) {
+    assert.equal(C.decodeName(C.encodeName('  ' + n + ' ')), n);
+  }
+  assert.throws(() => C.encodeName('   '));
+  for (const bad of ['', 'a', '!!!', Buffer.from('<script>').toString('base64url'), Buffer.from([0xff, 0xfe]).toString('base64url')]) {
+    assert.equal(C.decodeName(bad), null);
+  }
+});
