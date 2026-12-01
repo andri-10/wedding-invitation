@@ -6,6 +6,6 @@
  * revoked:   list of link ids (shown in the admin history) that should stop working.
  */
 window.INVITE_CONFIG = {
-  publicKey: null,
+  publicKey: {"kty":"EC","crv":"P-256","x":"bWnCBRqz5woPijqD8z3H7idPGtZIZLYr0hhiLvHhIPc","y":"SY17jhzpBbwmdJ_nq0OYe3oQoSSUfU8PpFyXjtMlpOg"},
   revoked: []
 };
