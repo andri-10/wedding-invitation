@@ -138,7 +138,7 @@
     return subtle.importKey('raw', await sha('wi-key', code), 'AES-GCM', false, [usage]);
   }
 
-  /** Returns { code, lookup, entry }. Put guests[lookup] = entry in guests.json. */
+  /** input: { name, greeting?, side? ('bride' | 'groom') }. Returns { code, lookup, entry, ... }. Put guests[lookup] = entry in guests.json. */
   async function sealGuest(input, code) {
     var name = cleanName(input.name);
     if (!name) throw new Error('Recipient name is required');
@@ -147,9 +147,9 @@
     code = code || newCode();
     var iv = randomBytes(12);
     var ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: iv }, await codeKey(code, 'encrypt'),
-      enc.encode(JSON.stringify({ n: name, g: g, t: Date.now() }))));
+      enc.encode(JSON.stringify({ n: name, g: g, s: input.side === 'groom' ? 1 : 0, t: Date.now() }))));
     var both = new Uint8Array(iv.length + ct.length); both.set(iv); both.set(ct, iv.length);
-    return { code: code, lookup: await codeLookup(code), entry: b64u(both), name: name, greeting: GREETINGS[g] };
+    return { code: code, lookup: await codeLookup(code), entry: b64u(both), name: name, greeting: GREETINGS[g], side: input.side === 'groom' ? 'groom' : 'bride' };
   }
 
   /** Returns { name, greeting, id } or null. guests is the "guests" object from guests.json. */
@@ -162,7 +162,7 @@
       var pt = await subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, await codeKey(code, 'decrypt'), raw.slice(12));
       var p = JSON.parse(dec.decode(pt));
       if (!p || typeof p.n !== 'string') return null;
-      return { name: p.n, greeting: GREETINGS[p.g] || GREETINGS[0], id: lookup };
+      return { name: p.n, greeting: GREETINGS[p.g] || GREETINGS[0], id: lookup, side: p.s === 1 ? 'groom' : 'bride' };
     } catch (e) {
       return null;
     }

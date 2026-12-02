@@ -99,3 +99,11 @@ test('simple name links round trip and reject junk', () => {
     assert.equal(C.decodeName(bad), null);
   }
 });
+
+test('short code: side is stored (bride by default)', async () => {
+  const g = await C.sealGuest({ name: 'Arben', side: 'groom' });
+  const b = await C.sealGuest({ name: 'Elira' });
+  const guests = { [g.lookup]: g.entry, [b.lookup]: b.entry };
+  assert.equal((await C.openGuest(g.code, guests)).side, 'groom');
+  assert.equal((await C.openGuest(b.code, guests)).side, 'bride');
+});

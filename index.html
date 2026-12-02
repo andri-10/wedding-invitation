@@ -261,7 +261,7 @@ main{position:relative;z-index:1;overflow-x:clip}
 
     <p class="venue rv"><span>Restorant “Lura Palace”,</span> <span>Kamëz</span></p>
 
-    <p class="regards rv"><span>Me respekt</span><span>Miranda &amp; Fahrian Halili</span></p>
+    <p class="regards rv"><span>Me respekt</span><span id="signed">Miranda &amp; Fahrian Halili</span></p>
 
     <p class="rsvp rv">Ju lutem konfirmoni pjesëmarrjen tuaj<br>në nr.tel: <a href="tel:+355699761592">+355 69 976 1592</a></p>
   </article>
@@ -434,6 +434,7 @@ main{position:relative;z-index:1;overflow-x:clip}
   verify().then(function(p){
     if(!p) return;
     $('to-name').textContent = p.name;
+    if(p.side === 'groom') $('signed').textContent = 'Halil Ndreaj';
     $('env-name').textContent = p.name;
     $('rsvp-wa').href = 'https://wa.me/355699761592?text=' + encodeURIComponent(
       'Përshëndetje! Konfirmojmë pjesëmarrjen në dasmën e Faridës dhe Flamurit, 31 Janar 2027.\n' + p.name);

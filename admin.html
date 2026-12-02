@@ -46,6 +46,7 @@ code{font-size:14px}
 <body>
 <main class="wrap">
   <h1>Farida &amp; Flamur</h1>
+  <p class="muted" id="side-label" style="text-align:center;margin-top:-10px" hidden></p>
 
   <!-- 1. Password -->
   <form class="card" id="v-login">
@@ -97,13 +98,18 @@ code{font-size:14px}
 (function () {
   'use strict';
   var C = window.InviteCrypto, $ = function (id) { return document.getElementById(id); };
-  // Login check only (not real security): SHA-256 of "ff-admin:" + password.
-  var PW_HASH = 'e5448882c73845b17d3313a661c448489ca359625a9272110e60d6f62b6f289f';
+  // The password decides the side. Login check only (not real security): SHA-256 of "ff-admin:" + password.
+  var SIDES = {
+    bride: { hash: 'e5448882c73845b17d3313a661c448489ca359625a9272110e60d6f62b6f289f', label: 'Bride’s side', sign: 'Miranda & Fahrian Halili' },
+    groom: { hash: '355dc7386a3a85e1d226c482f758dbe7c83e61b9cfbfd2d162de36fd99964cbc', label: 'Groom’s side', sign: 'Halil Ndreaj' }
+  };
   var REPO = 'andri-10/wedding-invitation', FILE = 'guests.json', ITER = 310000;
   var REMEMBER = 'invite.admin.pw';
   var SITE = new URL('./', location.href).href;
   var enc = new TextEncoder(), dec = new TextDecoder();
-  var password = null, aesKey = null, token = null, items = [];
+  var password = null, aesKey = null, token = null, items = [], side = null, newSalt = null;
+  /* Each side's admin data: the bride's sits at the top level of guests.json (kdf, list, vault), the groom's under "groom". */
+  function block(d) { if (side === 'bride') return d; d.groom = d.groom || {}; return d.groom; }
 
   /* ---------- small helpers ---------- */
   function b64u(bytes) { var s = ''; bytes = new Uint8Array(bytes); for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -125,7 +131,7 @@ code{font-size:14px}
     return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(box.iv) }, aesKey, unb64u(box.ct))));
   }
   function linkFor(it) { return SITE + '#' + it.c; }
-  function message(it) { return 'Të nderuar ' + it.n + ',\n\nMe gëzim ju ftojmë në dasmën tonë, 31 Janar 2027.\nFtesa juaj:\n' + linkFor(it) + '\n\nFarida & Flamur'; }
+  function message(it) { return 'I/e nderuar ' + it.n + ',\n\nMe gëzim ju ftojmë në dasmën tonë, 31 Janar 2027.\nFtesa juaj:\n' + linkFor(it) + '\n\n' + SIDES[side].sign; }
   function copy(text, btn) {
     function done() { var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = t; }, 1500); }
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy the link:', text); });
@@ -159,10 +165,10 @@ code{font-size:14px}
   /** Read, change and write guests.json; retries if another device saved in between. */
   async function update(change, msg) {
     for (var i = 0; i < 3; i++) {
-      var cur = await readData(), d = cur.data;
-      var list = d.list ? await unseal(d.list) : [];
+      var cur = await readData(), d = cur.data, b = block(d);
+      var list = b.list ? await unseal(b.list) : [];
       change(d.guests, list);
-      d.list = await seal(list);
+      b.list = await seal(list);
       var text = JSON.stringify(d, null, 1) + '\n';
       try {
         await gh('PUT', { message: msg, content: std64(enc.encode(text)), sha: cur.sha, branch: 'main' });
@@ -174,15 +180,20 @@ code{font-size:14px}
 
   /* ---------- login ---------- */
   async function login(pw) {
-    if (await sha256hex('ff-admin:' + pw) !== PW_HASH) throw new Error('Wrong password.');
+    var h = await sha256hex('ff-admin:' + pw), found = null;
+    Object.keys(SIDES).forEach(function (k) { if (SIDES[k].hash === h) found = k; });
+    if (!found) throw new Error('Wrong password.');
     var res = await fetch(SITE + FILE + '?t=' + Date.now(), { cache: 'no-store' });
-    var pub = res.ok ? await res.json() : {};
-    if (!pub.kdf) throw new Error('guests.json has no key settings. Ask for help.');
+    if (!res.ok) throw new Error('Could not load the invitation data. Check your internet connection.');
+    side = found;
+    var b = block(await res.json());
+    newSalt = b.kdf ? null : crypto.getRandomValues(new Uint8Array(16));   // first login for this side
     password = pw;
-    aesKey = await deriveKey(pw, unb64u(pub.kdf.salt));
+    aesKey = await deriveKey(pw, b.kdf ? unb64u(b.kdf.salt) : newSalt);
     try { localStorage.setItem(REMEMBER, pw); } catch (e) {}
-    if (pub.vault) {
-      token = await unseal(pub.vault);
+    $('side-label').textContent = SIDES[side].label; $('side-label').hidden = false;
+    if (b.vault) {
+      token = await unseal(b.vault);
       show('v-main'); await loadList();
     } else {
       show('v-setup'); $('token').focus();
@@ -200,7 +211,9 @@ code{font-size:14px}
     try {
       if (!token) throw new Error('Paste the token first.');
       var cur = await readData();
-      var d = cur.data; d.vault = await seal(token);
+      var d = cur.data, b = block(d);
+      if (!b.kdf) { b.kdf = { salt: b64u(newSalt), iter: ITER }; b.list = await seal([]); }
+      b.vault = await seal(token);
       var text = JSON.stringify(d, null, 1) + '\n';
       await gh('PUT', { message: 'Admin setup', content: std64(enc.encode(text)), sha: cur.sha, branch: 'main' });
       $('token').value = '';
@@ -211,15 +224,15 @@ code{font-size:14px}
 
   $('btn-logout').addEventListener('click', function () {
     try { localStorage.removeItem(REMEMBER); } catch (e) {}
-    password = aesKey = token = null; items = []; $('pw').value = ''; show('v-login');
+    password = aesKey = token = side = null; items = []; $('pw').value = ''; $('side-label').hidden = true; show('v-login');
   });
 
   /* ---------- list ---------- */
   async function loadList() {
     $('err-list').textContent = '';
     try {
-      var d = (await readData()).data;
-      items = d.list ? await unseal(d.list) : [];
+      var b = block((await readData()).data);
+      items = b.list ? await unseal(b.list) : [];
       render();
     } catch (x) { $('err-list').textContent = x.message; }
   }
@@ -277,7 +290,7 @@ code{font-size:14px}
       // Letters only (including ë, ç and other accented letters), spaces and "&".
       if (!/^[\p{L}\p{M} &]+$/u.test(name)) throw new Error('Use letters only. No numbers or symbols, except "&".');
       if (!/\p{L}/u.test(name)) throw new Error('Type the guest name.');
-      var s = await C.sealGuest({ name: name });
+      var s = await C.sealGuest({ name: name, side: side });
       var it = { c: s.code, l: s.lookup, n: s.name, t: Date.now() };
       await update(function (guests, list) { guests[s.lookup] = s.entry; list.push(it); }, 'Add an invitation');
       $('name').value = '';

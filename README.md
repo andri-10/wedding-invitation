@@ -14,10 +14,13 @@ Static site for GitHub Pages. No build step, no backend, no dependencies.
 
 Open `admin.html` and enter the admin password. The page lists every invitation, and has **Generate link**, **Copy**, **WhatsApp** and **Delete**.
 
+There are two sides, chosen by the password: the bride's and the groom's. Each side has its own invitation list and its own one-time GitHub setup. A guest link remembers its side, and the invitation is signed "Miranda & Fahrian Halili" (bride) or "Halil Ndreaj" (groom). The WhatsApp message is signed the same way.
+
 - A link looks like `https://<you>.github.io/<repo>/#aB3dE5fG7h` (a random 10-character code).
 - Everything lives in `guests.json` in this repo:
   - `guests`: one entry per link, `lookup(code) -> AES-GCM(name)`. The invitation page reads this. Deleting an entry switches that link off.
-  - `kdf`, `list`: the admin list (codes, names, dates), encrypted with a key derived from the admin password.
+  - `kdf`, `list`, `vault` (bride's side) and the same three under `groom`: each side's admin data, encrypted with a key derived from that side's password.
+  - `list`: the invitations (codes, names, dates).
   - `vault`: a fine-grained GitHub token (Contents: read and write, this repo only), encrypted the same way. The admin page uses it to save changes through the GitHub API.
 - A new or deleted link takes effect when GitHub Pages redeploys, usually within a minute. The admin page shows when a new link is live.
 - First login: if `vault` is missing, the admin page asks for a GitHub token once and saves it.
