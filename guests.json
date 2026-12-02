@@ -14,5 +14,19 @@
  "vault": {
   "iv": "zHlCiVg2t4uOqAKG",
   "ct": "H8SqbD7d14XAabaWqr3XZRq5XKd2XT6YtoCrsa-5Zy2hSPqDX9EUFXCIf_yh_WK5aP80YyBUUwWkrC3PssYSsCdMdJflW8vP1nN3Jpq46t9Ohgu5E3IAnrul_2XexD_YMIEEF3dcm6k6ny-Yojw2"
+ },
+ "groom": {
+  "kdf": {
+   "salt": "-5im0_5T6CTuS5iSuFm5gQ",
+   "iter": 310000
+  },
+  "list": {
+   "iv": "yZ9q3K18tzYwLOnU",
+   "ct": "NtyPChEtpJLvHaBNrL12arSg"
+  },
+  "vault": {
+   "iv": "g-l2HYfft4-tUhhc",
+   "ct": "_8LJcekVLYA8AJBgwQ1-gE2sW1aQzZ-CuSA8oj4DTlLPt_-9WW0dFWvfVRT8JAT75VVEnc98xU8h-xNaCIZoDvvPf_Wway_EyfDbFuVW5LzuOJ21zLfKdG_jAQjNThg0H0KeTfHa8DOQkAkNfpvo"
+  }
  }
 }
