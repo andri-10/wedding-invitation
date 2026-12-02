@@ -111,8 +111,8 @@ code{font-size:14px}
   var C = window.InviteCrypto, $ = function (id) { return document.getElementById(id); };
   // The password decides the side. Login check only (not real security): SHA-256 of "ff-admin:" + password.
   var SIDES = {
-    bride: { hash: 'e5448882c73845b17d3313a661c448489ca359625a9272110e60d6f62b6f289f', label: 'Bride’s side', sign: 'Miranda & Fahrian Halili' },
-    groom: { hash: '355dc7386a3a85e1d226c482f758dbe7c83e61b9cfbfd2d162de36fd99964cbc', label: 'Groom’s side', sign: 'Halil Ndreaj' }
+    bride: { hash: 'e5448882c73845b17d3313a661c448489ca359625a9272110e60d6f62b6f289f', label: 'Bride’s side', sign: 'Miranda & Fahrian Halili', wedding: 'në dasmën e vajzës sonë' },
+    groom: { hash: '355dc7386a3a85e1d226c482f758dbe7c83e61b9cfbfd2d162de36fd99964cbc', label: 'Groom’s side', sign: 'Halil Ndreaj', wedding: 'në dasmën e djalit tonë' }
   };
   var REPO = 'andri-10/wedding-invitation', FILE = 'guests.json', ITER = 310000;
   var REMEMBER = 'invite.admin.pw';
@@ -142,7 +142,7 @@ code{font-size:14px}
     return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(box.iv) }, aesKey, unb64u(box.ct))));
   }
   function linkFor(it) { return SITE + '#' + it.c; }
-  function message(it) { return 'I/e nderuar ' + it.n + ',\n\nMe gëzim ju ftojmë në dasmën tonë, 31 Janar 2027.\nFtesa juaj:\n' + linkFor(it) + '\n\n' + SIDES[side].sign; }
+  function message(it) { return 'I/e nderuar ' + it.n + ',\n\nMe gëzim ju ftojmë ' + SIDES[side].wedding + ', 31 Janar 2027.\nFtesa juaj:\n' + linkFor(it) + '\n\n' + SIDES[side].sign; }
   function copy(text, btn) {
     function done() { var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = t; }, 1500); }
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy the link:', text); });
