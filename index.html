@@ -263,7 +263,7 @@ main{position:relative;z-index:1;overflow-x:clip}
 
     <p class="regards rv"><span>Me respekt</span><span id="signed">Miranda &amp; Fahrian Halili</span></p>
 
-    <p class="rsvp rv">Ju lutem konfirmoni pjesëmarrjen tuaj<br>në nr.tel: <a href="tel:+355699761592">+355 69 976 1592</a></p>
+    <p class="rsvp rv">Ju lutem konfirmoni pjesëmarrjen tuaj<br>në nr.tel: <a id="phone" href="tel:+355699761592">+355 69 976 1592</a></p>
   </article>
 
   <section class="extras">
@@ -434,9 +434,14 @@ main{position:relative;z-index:1;overflow-x:clip}
   verify().then(function(p){
     if(!p) return;
     $('to-name').textContent = p.name;
-    if(p.side === 'groom') $('signed').textContent = 'Halil Ndreaj';
+    // Each side has its own signature and RSVP number.
+    var groom = p.side === 'groom', wa = groom ? '355696671314' : '355699761592';
+    if(groom){
+      $('signed').textContent = 'Halil Ndreaj';
+      $('phone').href = 'tel:+355696671314'; $('phone').textContent = '+355 69 667 1314';
+    }
     $('env-name').textContent = p.name;
-    $('rsvp-wa').href = 'https://wa.me/355699761592?text=' + encodeURIComponent(
+    $('rsvp-wa').href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(
       'Përshëndetje! Konfirmojmë pjesëmarrjen në dasmën e Faridës dhe Flamurit, 31 Janar 2027.\n' + p.name);
     page.hidden = false;
     page.setAttribute('inert','');
