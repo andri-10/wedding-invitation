@@ -27,6 +27,11 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
 .btn.danger{border-color:var(--bad);color:var(--bad)}
 .btn[disabled]{opacity:.5;cursor:wait}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{cursor:pointer;border:1.5px solid var(--ink);background:#fff;color:var(--ink);font-family:inherit;font-weight:700;font-size:16px;line-height:1.1;padding:12px 4px;touch-action:manipulation}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.preview{margin:0;font-size:17px;color:var(--muted);overflow-wrap:anywhere}
+.preview b{color:var(--ink)}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .err{margin:0;color:var(--bad)}
 .err:empty{display:none}
@@ -77,7 +82,13 @@ code{font-size:14px}
   <div id="v-main" hidden style="display:grid;gap:16px">
     <form class="card" id="f-gen">
       <label for="name">Guest name</label>
-      <input id="name" type="text" maxlength="120" autocomplete="off" autocapitalize="words" aria-describedby="err-gen">
+      <input id="name" type="text" maxlength="100" autocomplete="off" autocapitalize="words" aria-describedby="err-gen">
+      <div class="seg" id="suffix" role="group" aria-label="Add after the name">
+        <button type="button" data-suffix="çift" aria-pressed="false">Çift</button>
+        <button type="button" data-suffix="familjarisht" aria-pressed="false">Familjarisht</button>
+        <button type="button" data-suffix="" aria-pressed="true">None</button>
+      </div>
+      <p class="preview" id="preview" hidden>Shows as: <b id="preview-name"></b></p>
       <p class="err" id="err-gen" role="alert"></p>
       <button class="btn primary" id="btn-gen" type="submit">Generate link</button>
       <p class="note" id="gen-note" role="status" hidden></p>
@@ -282,6 +293,23 @@ code{font-size:14px}
       else note.textContent = 'Still publishing. Try the link again in a few minutes.';
     })();
   }
+  /* çift / familjarisht / none: added in brackets after the name */
+  var suffix = '';
+  function fullName(n) { return suffix ? n + ' (' + suffix + ')' : n; }
+  function setSuffix(v) {
+    suffix = v;
+    Array.prototype.forEach.call(document.querySelectorAll('#suffix button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-suffix') === v)); });
+  }
+  function updatePreview() {
+    var n = C.cleanName($('name').value);
+    $('preview').hidden = !n;
+    $('preview-name').textContent = fullName(n);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#suffix button'), function (b) {
+    b.addEventListener('click', function () { setSuffix(b.getAttribute('data-suffix')); updatePreview(); });
+  });
+  $('name').addEventListener('input', updatePreview);
+
   $('f-gen').addEventListener('submit', async function (e) {
     e.preventDefault(); $('err-gen').textContent = ''; busy($('btn-gen'), true);
     try {
@@ -290,10 +318,11 @@ code{font-size:14px}
       // Letters only (including ë, ç and other accented letters), spaces and "&".
       if (!/^[\p{L}\p{M} &]+$/u.test(name)) throw new Error('Use letters only. No numbers or symbols, except "&".');
       if (!/\p{L}/u.test(name)) throw new Error('Type the guest name.');
+      name = fullName(name);
       var s = await C.sealGuest({ name: name, side: side });
       var it = { c: s.code, l: s.lookup, n: s.name, t: Date.now() };
       await update(function (guests, list) { guests[s.lookup] = s.entry; list.push(it); }, 'Add an invitation');
-      $('name').value = '';
+      $('name').value = ''; setSuffix(''); updatePreview();
       watchLive(it);
     } catch (x) { $('err-gen').textContent = x.message; }
     busy($('btn-gen'), false);
