@@ -8,54 +8,88 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Great+Vibes&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#fcfaf6;--card:#fff;--brown:#24211d;--line:rgba(168,132,74,.55);--bad:#9b2c1d;--good:#2c6a3f;color-scheme:light}
+:root{--paper:#fcfaf6;--card:#fff;--ink:#24211d;--muted:#6b645b;--gold:#8a6a33;--line:rgba(168,132,74,.55);--bad:#9b2c1d;--good:#2c6a3f;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--paper);color:var(--brown);font:500 18px/1.5 "Cormorant Garamond",Georgia,serif;display:grid;place-items:start center}
-.wrap{width:100%;max-width:460px;padding:40px 18px 60px}
-h1{margin:0 0 22px;text-align:center;font:400 46px/1.1 "Great Vibes",cursive;color:#8a6a33}
-.card{background:var(--card);border:1px solid var(--line);padding:22px 18px;display:grid;gap:12px}
+body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font:500 18px/1.5 "Cormorant Garamond",Georgia,serif}
+.wrap{max-width:520px;margin:0 auto;padding:max(32px,env(safe-area-inset-top)) 16px 60px;display:grid;gap:16px}
+h1{margin:0 0 6px;text-align:center;font:400 46px/1.1 "Great Vibes",cursive;color:var(--gold)}
+h2{margin:0;font-size:22px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);padding:20px 16px;display:grid;gap:12px}
 [hidden]{display:none!important}
-label{font-weight:600}
-input{width:100%;font-family:inherit;font-size:19px;color:var(--brown);background:#fff;border:1px solid var(--line);padding:12px}
-input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--brown);outline-offset:2px}
-.btn{display:block;width:100%;cursor:pointer;border:1.5px solid var(--brown);background:transparent;color:var(--brown);font-family:inherit;font-weight:600;font-size:15px;line-height:1;letter-spacing:.14em;text-transform:uppercase;padding:15px;text-align:center;text-decoration:none}
-.btn.primary{background:var(--brown);color:var(--card)}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.result{display:grid;gap:10px}
+label{font-weight:700}
+input{width:100%;font-family:inherit;font-size:19px;color:var(--ink);background:#fff;border:1px solid var(--line);padding:12px;border-radius:0}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn{display:block;width:100%;cursor:pointer;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-family:inherit;font-weight:700;font-size:14px;line-height:1;letter-spacing:.14em;text-transform:uppercase;padding:15px 10px;text-align:center;text-decoration:none;touch-action:manipulation}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.small{padding:11px 8px;font-size:12px;letter-spacing:.1em}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:wait}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .err{margin:0;color:var(--bad)}
 .err:empty{display:none}
-.ok{margin:0;color:var(--good);text-align:center;min-height:1.5em}
-#link{font-size:15px}
+.muted{margin:0;color:var(--muted);font-size:16px}
+.note{margin:0;font-size:16px;padding:8px 12px;border-left:3px solid var(--gold);background:rgba(168,132,74,.1)}
+.note.ok{border-color:var(--good);color:var(--good);background:rgba(44,106,63,.08)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.list li{border:1px solid var(--line);padding:12px;display:grid;gap:8px}
+.list .nm{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.list .meta{font-size:15px;color:var(--muted);overflow-wrap:anywhere}
+.link{font-size:15px}
+.linkbtn{background:none;border:0;padding:0;font:inherit;font-size:15px;color:var(--muted);text-decoration:underline;cursor:pointer}
+code{font-size:14px}
 </style>
 </head>
 <body>
 <main class="wrap">
   <h1>Farida &amp; Flamur</h1>
 
+  <!-- 1. Password -->
   <form class="card" id="v-login">
     <label for="pw">Password</label>
-    <input id="pw" type="password" inputmode="numeric" autocomplete="current-password">
+    <input id="pw" type="password" autocomplete="current-password">
     <p class="err" id="err-pw" role="alert"></p>
-    <button class="btn primary" type="submit">Enter</button>
+    <button class="btn primary" id="btn-login" type="submit">Enter</button>
   </form>
 
-  <form class="card" id="v-gen" hidden>
-    <label for="name">Guest name</label>
-    <input id="name" type="text" maxlength="120" placeholder="Pranvera &amp; Indrit Zenelaj" autocomplete="off">
-    <p class="err" id="err-gen" role="alert"></p>
-    <button class="btn primary" type="submit">Generate link</button>
-    <div class="result" id="result" hidden>
-      <input id="link" type="text" readonly aria-label="Invitation link">
-      <div class="row">
-        <button class="btn" id="copy" type="button">Copy</button>
-        <a class="btn primary" id="wa" target="_blank" rel="noopener">WhatsApp</a>
-      </div>
-      <a class="btn" id="preview" target="_blank" rel="noopener">Preview</a>
-      <p class="ok" id="note" role="status"></p>
-    </div>
+  <!-- 2. One-time setup: GitHub token, saved encrypted with the password -->
+  <form class="card" id="v-setup" hidden>
+    <h2>One-time setup</h2>
+    <p class="muted">The invitation list is saved in the GitHub repo. That needs a GitHub token once; after this, the password is enough on any device.</p>
+    <ol class="muted" style="margin:0;padding-left:20px">
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
+      <li>Expiration: after the wedding (e.g. 1 March 2027).</li>
+      <li>Repository access: <b>Only select repositories</b> → <code>wedding-invitation</code>.</li>
+      <li>Permissions → Repository → <b>Contents: Read and write</b>.</li>
+      <li>Generate, copy it and paste it here.</li>
+    </ol>
+    <label for="token">GitHub token</label>
+    <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+    <p class="err" id="err-setup" role="alert"></p>
+    <button class="btn primary" id="btn-setup" type="submit">Save</button>
   </form>
+
+  <!-- 3. Generate + list -->
+  <div id="v-main" hidden style="display:grid;gap:16px">
+    <form class="card" id="f-gen">
+      <label for="name">Guest name</label>
+      <input id="name" type="text" maxlength="120" placeholder="Pranvera &amp; Indrit Zenelaj" autocomplete="off">
+      <p class="err" id="err-gen" role="alert"></p>
+      <button class="btn primary" id="btn-gen" type="submit">Generate link</button>
+      <p class="note" id="gen-note" role="status" hidden></p>
+    </form>
+
+    <section class="card">
+      <div class="head"><h2>Invitations <span id="count" class="muted"></span></h2><button class="linkbtn" id="btn-refresh" type="button">Refresh</button></div>
+      <p class="muted" id="list-empty">No invitations yet.</p>
+      <p class="err" id="err-list" role="alert"></p>
+      <ul class="list" id="list"></ul>
+    </section>
+    <button class="linkbtn" id="btn-logout" type="button" style="justify-self:center">Log out</button>
+  </div>
 </main>
 
 <script src="js/invite-crypto.js"></script>
@@ -63,48 +97,193 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
 (function () {
   'use strict';
   var C = window.InviteCrypto, $ = function (id) { return document.getElementById(id); };
-  // SHA-256 of "ff-admin:" + password. This only keeps casual visitors out; it is not real security.
-  var PW_HASH = 'edba46b2551198f8a5f1a100be1f7529dd937566fbc1a579db1a1e0be5d02b75';
-  var REMEMBER = 'invite.admin.ok';
+  // Login check only (not real security): SHA-256 of "ff-admin:" + password.
+  var PW_HASH = 'e5448882c73845b17d3313a661c448489ca359625a9272110e60d6f62b6f289f';
+  var REPO = 'andri-10/wedding-invitation', FILE = 'guests.json', ITER = 310000;
+  var REMEMBER = 'invite.admin.pw';
   var SITE = new URL('./', location.href).href;
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  var password = null, aesKey = null, token = null, items = [];
 
-  async function sha256(t) {
-    var h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
-    return Array.prototype.map.call(h, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  /* ---------- small helpers ---------- */
+  function b64u(bytes) { var s = ''; bytes = new Uint8Array(bytes); for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64u(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); }
+  function std64(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
+  function fromStd64(t) { return Uint8Array.from(atob(t.replace(/\s/g, '')), function (c) { return c.charCodeAt(0); }); }
+  function show(view) { ['v-login', 'v-setup', 'v-main'].forEach(function (v) { $(v).hidden = v !== view; }); }
+  function busy(b, on) { b.disabled = !!on; }
+  async function sha256hex(t) { return Array.prototype.map.call(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t))), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  async function deriveKey(pw, salt) {
+    var base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
-  function show() { $('v-login').hidden = true; $('v-gen').hidden = false; $('name').focus(); }
+  async function seal(value) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return { iv: b64u(iv), ct: b64u(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, aesKey, enc.encode(JSON.stringify(value)))) };
+  }
+  async function unseal(box) {
+    return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(box.iv) }, aesKey, unb64u(box.ct))));
+  }
+  function linkFor(it) { return SITE + '#' + it.c; }
+  function message(it) { return 'Të nderuar ' + it.n + ',\n\nMe gëzim ju ftojmë në dasmën tonë, 31 Janar 2027.\nFtesa juaj:\n' + linkFor(it) + '\n\nFarida & Flamur'; }
+  function copy(text, btn) {
+    function done() { var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = t; }, 1500); }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy the link:', text); });
+    else window.prompt('Copy the link:', text);
+  }
 
-  $('v-login').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    if (await sha256('ff-admin:' + $('pw').value.trim()) === PW_HASH) {
-      try { localStorage.setItem(REMEMBER, PW_HASH); } catch (x) {}
-      show();
-    } else { $('err-pw').textContent = 'Wrong password.'; }
-  });
-
-  $('v-gen').addEventListener('submit', function (e) {
-    e.preventDefault();
-    $('err-gen').textContent = '';
+  /* ---------- GitHub storage: guests.json holds the link entries, the encrypted list and the encrypted token ---------- */
+  async function gh(method, body) {
+    var r;
     try {
-      var name = C.cleanName($('name').value), url = SITE + '#' + C.encodeName(name);
-      var msg = 'Të nderuar ' + name + ',\n\nMe gëzim ju ftojmë në dasmën tonë, 31 Janar 2027.\nFtesa juaj:\n' + url + '\n\nFarida & Flamur';
-      $('link').value = url;
-      $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(msg);
-      $('preview').href = url;
-      $('note').textContent = '';
-      $('result').hidden = false;
-      $('link').select();
+      r = await fetch('https://api.github.com/repos/' + REPO + '/contents/' + FILE + (method === 'GET' ? '?ref=main&t=' + Date.now() : ''), {
+        method: method, cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+        body: body ? JSON.stringify(body) : undefined
+      });
+    } catch (e) { throw new Error('Could not reach GitHub. Check your internet connection.'); }
+    if (!r.ok) {
+      var err = new Error(r.status === 401 ? 'The GitHub token has expired or is wrong. Log out and set it up again.'
+        : r.status === 403 || r.status === 404 ? 'The GitHub token is not allowed to change ' + REPO + ' (it needs Contents: Read and write).'
+        : 'GitHub error ' + r.status + '.');
+      err.status = r.status; throw err;
+    }
+    return r.json();
+  }
+  async function readData() {
+    var f = await gh('GET');
+    var data = JSON.parse(dec.decode(fromStd64(f.content)));
+    data.guests = data.guests || {};
+    return { sha: f.sha, data: data };
+  }
+  /** Read, change and write guests.json; retries if another device saved in between. */
+  async function update(change, msg) {
+    for (var i = 0; i < 3; i++) {
+      var cur = await readData(), d = cur.data;
+      var list = d.list ? await unseal(d.list) : [];
+      change(d.guests, list);
+      d.list = await seal(list);
+      var text = JSON.stringify(d, null, 1) + '\n';
+      try {
+        await gh('PUT', { message: msg, content: std64(enc.encode(text)), sha: cur.sha, branch: 'main' });
+        items = list; render(); return;
+      } catch (e) { if (e.status !== 409 && e.status !== 422) throw e; }
+    }
+    throw new Error('Someone else was saving at the same time. Please try again.');
+  }
+
+  /* ---------- login ---------- */
+  async function login(pw) {
+    if (await sha256hex('ff-admin:' + pw) !== PW_HASH) throw new Error('Wrong password.');
+    var res = await fetch(SITE + FILE + '?t=' + Date.now(), { cache: 'no-store' });
+    var pub = res.ok ? await res.json() : {};
+    if (!pub.kdf) throw new Error('guests.json has no key settings. Ask for help.');
+    password = pw;
+    aesKey = await deriveKey(pw, unb64u(pub.kdf.salt));
+    try { localStorage.setItem(REMEMBER, pw); } catch (e) {}
+    if (pub.vault) {
+      token = await unseal(pub.vault);
+      show('v-main'); await loadList();
+    } else {
+      show('v-setup'); $('token').focus();
+    }
+  }
+  $('v-login').addEventListener('submit', async function (e) {
+    e.preventDefault(); $('err-pw').textContent = ''; busy($('btn-login'), true);
+    try { await login($('pw').value.trim()); } catch (x) { $('err-pw').textContent = x.message; }
+    busy($('btn-login'), false);
+  });
+
+  $('v-setup').addEventListener('submit', async function (e) {
+    e.preventDefault(); $('err-setup').textContent = ''; busy($('btn-setup'), true);
+    token = $('token').value.trim();
+    try {
+      if (!token) throw new Error('Paste the token first.');
+      var cur = await readData();
+      var d = cur.data; d.vault = await seal(token);
+      var text = JSON.stringify(d, null, 1) + '\n';
+      await gh('PUT', { message: 'Admin setup', content: std64(enc.encode(text)), sha: cur.sha, branch: 'main' });
+      $('token').value = '';
+      show('v-main'); await loadList();
+    } catch (x) { token = null; $('err-setup').textContent = x.status === 401 ? 'GitHub did not accept that token. Copy it again and paste the whole thing.' : x.message; }
+    busy($('btn-setup'), false);
+  });
+
+  $('btn-logout').addEventListener('click', function () {
+    try { localStorage.removeItem(REMEMBER); } catch (e) {}
+    password = aesKey = token = null; items = []; $('pw').value = ''; show('v-login');
+  });
+
+  /* ---------- list ---------- */
+  async function loadList() {
+    $('err-list').textContent = '';
+    try {
+      var d = (await readData()).data;
+      items = d.list ? await unseal(d.list) : [];
+      render();
+    } catch (x) { $('err-list').textContent = x.message; }
+  }
+  $('btn-refresh').addEventListener('click', loadList);
+
+  function render() {
+    var ul = $('list'); ul.innerHTML = '';
+    var sorted = items.slice().sort(function (a, b) { return b.t - a.t; });
+    $('list-empty').hidden = sorted.length > 0;
+    $('count').textContent = sorted.length ? '(' + sorted.length + ')' : '';
+    sorted.forEach(function (it) {
+      var li = document.createElement('li');
+      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.n;
+      var meta = document.createElement('div'); meta.className = 'meta';
+      meta.textContent = new Date(it.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + linkFor(it).replace(/^https?:\/\//, '');
+      var acts = document.createElement('div'); acts.className = 'row3';
+      function mk(label, cls, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + cls; b.textContent = label; b.addEventListener('click', function () { fn(b); }); return b; }
+      acts.appendChild(mk('Copy', '', function (b) { copy(linkFor(it), b); }));
+      var wa = document.createElement('a'); wa.className = 'btn small primary'; wa.textContent = 'WhatsApp'; wa.target = '_blank'; wa.rel = 'noopener';
+      wa.href = 'https://wa.me/?text=' + encodeURIComponent(message(it)); acts.appendChild(wa);
+      acts.appendChild(mk('Delete', 'danger', async function (b) {
+        if (!window.confirm('Delete the invitation for ' + it.n + '? Their link will stop working.')) return;
+        busy(b, true);
+        try {
+          await update(function (guests, list) {
+            delete guests[it.l];
+            for (var i = list.length - 1; i >= 0; i--) if (list[i].c === it.c) list.splice(i, 1);
+          }, 'Delete an invitation');
+        } catch (x) { busy(b, false); window.alert(x.message); }
+      }));
+      li.appendChild(nm); li.appendChild(meta); li.appendChild(acts);
+      ul.appendChild(li);
+    });
+  }
+
+  /* ---------- generate ---------- */
+  function watchLive(it) {
+    var start = Date.now(), note = $('gen-note');
+    note.className = 'note'; note.hidden = false;
+    note.textContent = 'Saved for ' + it.n + '. The link starts working in about a minute…';
+    (async function poll() {
+      try {
+        var g = (await (await fetch(SITE + FILE + '?t=' + Date.now(), { cache: 'no-store' })).json()).guests || {};
+        if (g[it.l]) { note.className = 'note ok'; note.textContent = '✓ ' + it.n + ': link is live, ready to send.'; return; }
+      } catch (e) {}
+      if (Date.now() - start < 8 * 60e3) setTimeout(poll, 5000);
+      else note.textContent = 'Still publishing. Try the link again in a few minutes.';
+    })();
+  }
+  $('f-gen').addEventListener('submit', async function (e) {
+    e.preventDefault(); $('err-gen').textContent = ''; busy($('btn-gen'), true);
+    try {
+      var s = await C.sealGuest({ name: $('name').value });
+      var it = { c: s.code, l: s.lookup, n: s.name, t: Date.now() };
+      await update(function (guests, list) { guests[s.lookup] = s.entry; list.push(it); }, 'Add an invitation');
+      $('name').value = '';
+      watchLive(it);
     } catch (x) { $('err-gen').textContent = x.message; }
+    busy($('btn-gen'), false);
   });
 
-  function copied() { $('note').textContent = 'Copied.'; }
-  function fallbackCopy() { $('link').select(); try { document.execCommand('copy'); copied(); } catch (x) {} }
-  $('copy').addEventListener('click', function () {
-    if (navigator.clipboard) navigator.clipboard.writeText($('link').value).then(copied, fallbackCopy);
-    else fallbackCopy();
-  });
-
-  try { if (localStorage.getItem(REMEMBER) === PW_HASH) show(); } catch (x) {}
+  /* ---------- auto-login on a remembered device ---------- */
+  var saved = null; try { saved = localStorage.getItem(REMEMBER); } catch (e) {}
+  if (saved) { $('pw').value = saved; login(saved).catch(function () { show('v-login'); $('pw').value = ''; }); }
 })();
 </script>
 </body>

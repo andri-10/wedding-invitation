@@ -2,5 +2,13 @@
  "v": 1,
  "guests": {
   "aVoLMroNT5ugsqpV": "x9tpceaYiJf2mCpElID1fiE8zjfIzY2Tq8f5R5Rpv5-6qiHbTiux74v16nJA4HPK5gC2XeCOtB8S2xMFNdaV54NORjNw9npZzukF4GRmx7fZZPwhsA"
+ },
+ "kdf": {
+  "salt": "UAnm0czxz7zY_yQA6XJ3jg",
+  "iter": 310000
+ },
+ "list": {
+  "iv": "1x_eSOQENPkl8MGf",
+  "ct": "iE9L6Y5M3IPL1wX6Xczli6p07XqtAl3uH05R62XOssAo1QwJ7Cm1mYxx6rqO4p0vAgiyObwcT1YxUVaOsxkeaVXFIVeR1V4bMEmPLWuRID8tySJnGuEYcDbFtCB1q4pPpOxq7kCycqOyVIkjIw"
  }
 }

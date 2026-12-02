@@ -3,21 +3,28 @@
 Static site for GitHub Pages. No build step, no backend, no dependencies.
 
 - `index.html`: the animated invitation (envelope, countdown, program, venue). It opens only with a valid personal link.
-- `admin.html`: password-protected page; type a guest name, press **Generate link**, send it.
-- `config.js`, `guests.json`: only used by older link formats that were already sent.
+- `admin.html`: password-protected page that lists, creates and deletes invitations.
+- `guests.json`: the invitation data (encrypted), written by the admin page.
+- `config.js`: only used by older signed links.
 - `assets/og.jpg`: the WhatsApp/social link-preview image (a screenshot of the page).
 - `js/invite-crypto.js`: link encoding, plus checks for the older link formats.
 - `test/`: `npm test` (Node 20+).
 
 ## How the links work
 
-Open `admin.html`, enter the admin password, type a guest name and press **Generate link**. Send it with **Copy** or **WhatsApp**.
+Open `admin.html` and enter the admin password. The page lists every invitation, and has **Generate link**, **Copy**, **WhatsApp** and **Delete**.
 
-A link looks like `https://<you>.github.io/<repo>/#UHJhbnZlcmEgJiBJbmRyaXQgWmVuZWxhaQ`: the name, base64url-encoded so it isn't readable or casually edited. Nothing is stored anywhere and links work instantly.
+- A link looks like `https://<you>.github.io/<repo>/#aB3dE5fG7h` (a random 10-character code).
+- Everything lives in `guests.json` in this repo:
+  - `guests`: one entry per link, `lookup(code) -> AES-GCM(name)`. The invitation page reads this. Deleting an entry switches that link off.
+  - `kdf`, `list`: the admin list (codes, names, dates), encrypted with a key derived from the admin password.
+  - `vault`: a fine-grained GitHub token (Contents: read and write, this repo only), encrypted the same way. The admin page uses it to save changes through the GitHub API.
+- A new or deleted link takes effect when GitHub Pages redeploys, usually within a minute. The admin page shows when a new link is live.
+- First login: if `vault` is missing, the admin page asks for a GitHub token once and saves it.
 
-This is deliberately **not secure**: anyone who decodes a link can make one with another name, and the admin password only keeps casual visitors out (its SHA-256 hash is in `admin.html`). To change the password, replace `PW_HASH` with the SHA-256 of `ff-admin:<new password>`.
+Not high security: the password-check hash is in `admin.html` and the password is short. Changing the password means re-encrypting `list` and `vault` and updating `PW_HASH` (SHA-256 of `ff-admin:<password>`).
 
-Older link formats still open: signed long links (`#payload.signature`, checked against `publicKey` in `config.js`) and 10-character codes listed in `guests.json`.
+Older link formats still open: name links (`#<base64url(name)>`) and signed long links (`#payload.signature`, checked against `publicKey` in `config.js`).
 
 ## Local development
 
