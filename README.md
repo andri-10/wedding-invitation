@@ -5,7 +5,7 @@ Static site for GitHub Pages. No build step, no backend, no dependencies.
 - `index.html`: the animated invitation (envelope, countdown, program, venue). It opens only with a valid personal link.
 - `admin.html`: password-protected page; type a guest name, press **Generate link**, send it.
 - `config.js`, `guests.json`: only used by older link formats that were already sent.
-- `assets/`: rose corners cut from the printed card, and the link-preview image.
+- `assets/og.jpg`: the WhatsApp/social link-preview image (a screenshot of the page).
 - `js/invite-crypto.js`: link encoding, plus checks for the older link formats.
 - `test/`: `npm test` (Node 20+).
 
@@ -30,6 +30,6 @@ Open `http://localhost:8080/admin.html`. `localhost` counts as a secure origin, 
 
 ## Things to adjust
 
-- Event details are plain HTML in `index.html`, laid out like the printed card. The program is the `.prog` list, and the countdown target is the `Date.UTC(...)` line (13:00 Albania time = 12:00 UTC in January).
+- Event details are plain HTML in `index.html`, following the printed card. The gold roses are drawn in JS (`FLORA` in `index.html`). The program is the `.prog` list, and the countdown target is the `Date.UTC(...)` line (13:00 Albania time = 12:00 UTC in January).
 - The calendar button uses 13:00 to 18:00 (`dates=` in its link). Change the end time if needed.
 - The WhatsApp message wording is the `msg` line in `admin.html`.
