@@ -76,7 +76,7 @@ code{font-size:14px}
   <div id="v-main" hidden style="display:grid;gap:16px">
     <form class="card" id="f-gen">
       <label for="name">Guest name</label>
-      <input id="name" type="text" maxlength="120" placeholder="Pranvera &amp; Indrit Zenelaj" autocomplete="off">
+      <input id="name" type="text" maxlength="120" autocomplete="off" autocapitalize="words" aria-describedby="err-gen">
       <p class="err" id="err-gen" role="alert"></p>
       <button class="btn primary" id="btn-gen" type="submit">Generate link</button>
       <p class="note" id="gen-note" role="status" hidden></p>
@@ -272,7 +272,12 @@ code{font-size:14px}
   $('f-gen').addEventListener('submit', async function (e) {
     e.preventDefault(); $('err-gen').textContent = ''; busy($('btn-gen'), true);
     try {
-      var s = await C.sealGuest({ name: $('name').value });
+      var name = C.cleanName($('name').value);
+      if (!name) throw new Error('Type the guest name.');
+      // Letters only (including ë, ç and other accented letters), spaces and "&".
+      if (!/^[\p{L}\p{M} &]+$/u.test(name)) throw new Error('Use letters only. No numbers or symbols, except "&".');
+      if (!/\p{L}/u.test(name)) throw new Error('Type the guest name.');
+      var s = await C.sealGuest({ name: name });
       var it = { c: s.code, l: s.lookup, n: s.name, t: Date.now() };
       await update(function (guests, list) { guests[s.lookup] = s.entry; list.push(it); }, 'Add an invitation');
       $('name').value = '';
